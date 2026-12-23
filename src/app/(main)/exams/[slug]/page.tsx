@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import ExamPageClient from './ExamPageClient'
 import { getExamBySlug } from '@/lib/server/public-data'
 
+export const dynamic = 'force-dynamic'
+
 interface ExamPageProps {
   params: Promise<{ slug: string }>
 }

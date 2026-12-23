@@ -114,204 +114,273 @@ export interface HomeMbbsCollegeData {
 }
 
 export async function getInitialCountries() {
-  await connectDB()
+  try {
+    await connectDB()
 
-  const countries = await Country.find({ is_active: true })
-    .select("name slug flag description is_active")
-    .sort({ name: 1 })
-    .lean()
+    const countries = await Country.find({ is_active: true })
+      .select("name slug flag description is_active")
+      .sort({ name: 1 })
+      .lean()
 
-  return toPlainData(countries)
+    return toPlainData(countries)
+  } catch (error) {
+    console.error("Failed to load countries:", error)
+    return []
+  }
 }
 
 export async function getInitialBlogs() {
-  await connectDB()
+  const emptyResponse = {
+    blogs: [],
+    total: 0,
+    page: 1,
+    totalPages: 0,
+    hasMore: false,
+  }
 
-  const query = { is_active: true }
-  const page = 1
-  const limit = 9
+  try {
+    await connectDB()
 
-  const [total, blogs] = await Promise.all([
-    Blog.countDocuments(query),
-    Blog.find(query)
-      .select("title slug category tags author createdAt published_at read_time views content image")
-      .sort({ createdAt: -1 })
-      .limit(limit)
-      .lean(),
-  ])
+    const query = { is_active: true }
+    const page = 1
+    const limit = 9
 
-  return toPlainData({
-    blogs: blogs.map((blog) => ({
-      _id: blog._id,
-      title: blog.title,
-      slug: blog.slug,
-      category: blog.category,
-      tags: blog.tags,
-      author: blog.author,
-      createdAt: blog.createdAt,
-      published_at: blog.published_at,
-      read_time: blog.read_time,
-      views: blog.views,
-      image: blog.image,
-      content: getPreviewContent(blog.content),
-    })),
-    total,
-    page,
-    totalPages: Math.ceil(total / limit),
-    hasMore: blogs.length === limit,
-  })
-}
-
-export async function getInitialColleges(): Promise<CollegesResponse> {
-  await connectDB()
-
-  const query = { is_active: true }
-  const page = 1
-  const limit = 12
-
-  const [total, colleges] = await Promise.all([
-    College.countDocuments(query),
-    College.find(query)
-      .select("name slug country_ref exams fees duration establishment_year ranking banner_url college_type about_content fees_structure")
-      .populate("country_ref", "name slug flag")
-      .sort({ ranking: 1, name: 1 })
-      .limit(limit)
-      .lean(),
-  ])
-
-  return toPlainData({
-    colleges,
-    total,
-    page,
-    totalPages: Math.ceil(total / limit),
-    hasMore: colleges.length === limit,
-  })
-}
-
-export async function getHomepageData() {
-  await connectDB()
-
-  const [countries, latestBlogsRaw, featuredColleges, featuredExams, mbbsColleges] =
-    await Promise.all([
-      Country.find({ is_active: true })
-        .select("name slug flag description is_active")
-        .sort({ name: 1 })
-        .lean(),
-      Blog.find({ is_active: true })
-        .select("title slug category tags createdAt image content")
+    const [total, blogs] = await Promise.all([
+      Blog.countDocuments(query),
+      Blog.find(query)
+        .select("title slug category tags author createdAt published_at read_time views content image")
         .sort({ createdAt: -1 })
-        .limit(12)
-        .lean(),
-      College.find({ is_active: true })
-        .select(
-          "name slug country_ref fees duration establishment_year ranking banner_url college_type about_content fees_structure"
-        )
-        .populate("country_ref", "name slug flag")
-        .sort({ ranking: 1, name: 1 })
-        .limit(9)
-        .lean(),
-      Exam.find({ is_active: true })
-        .select("name slug short_name exam_type conducting_body exam_mode frequency description")
-        .sort({ display_order: 1, createdAt: -1 })
-        .limit(8)
-        .lean(),
-      College.find({ is_active: true, college_type: "mbbs_abroad" })
-        .select(
-          "name slug college_type country_ref establishment_year banner_url overview key_highlights ranking fees_structure fees duration legacy_ranking"
-        )
-        .populate("country_ref", "name slug flag")
-        .sort({ ranking: 1, name: 1 })
-        .limit(24)
+        .limit(limit)
         .lean(),
     ])
 
-  const latestBlogs: HomeBlogCardData[] = latestBlogsRaw.map((blog) => ({
-    title: blog.title,
-    slug: blog.slug,
-    category: blog.category || "Blog",
-    content: blog.content || "Read more about this blog post",
-    tags: blog.tags || [],
-    createdAt: blog.createdAt,
-    image: blog.image,
-  }))
+    return toPlainData({
+      blogs: blogs.map((blog) => ({
+        _id: blog._id,
+        title: blog.title,
+        slug: blog.slug,
+        category: blog.category,
+        tags: blog.tags,
+        author: blog.author,
+        createdAt: blog.createdAt,
+        published_at: blog.published_at,
+        read_time: blog.read_time,
+        views: blog.views,
+        image: blog.image,
+        content: getPreviewContent(blog.content),
+      })),
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+      hasMore: blogs.length === limit,
+    })
+  } catch (error) {
+    console.error("Failed to load blogs:", error)
+    return emptyResponse
+  }
+}
 
-  return toPlainData({
-    countries: countries as HomeCountryData[],
-    latestBlogs,
-    featuredColleges: featuredColleges as HomeFeaturedCollegeData[],
-    featuredExams: featuredExams as HomeFeaturedExamData[],
-    mbbsColleges: mbbsColleges as HomeMbbsCollegeData[],
-  })
+export async function getInitialColleges(): Promise<CollegesResponse> {
+  const emptyResponse: CollegesResponse = {
+    colleges: [],
+    total: 0,
+    page: 1,
+    totalPages: 0,
+    hasMore: false,
+  }
+
+  try {
+    await connectDB()
+
+    const query = { is_active: true }
+    const page = 1
+    const limit = 12
+
+    const [total, colleges] = await Promise.all([
+      College.countDocuments(query),
+      College.find(query)
+        .select("name slug country_ref exams fees duration establishment_year ranking banner_url college_type about_content fees_structure")
+        .populate("country_ref", "name slug flag")
+        .sort({ ranking: 1, name: 1 })
+        .limit(limit)
+        .lean(),
+    ])
+
+    return toPlainData({
+      colleges,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+      hasMore: colleges.length === limit,
+    })
+  } catch (error) {
+    console.error("Failed to load colleges:", error)
+    return emptyResponse
+  }
+}
+
+export async function getHomepageData() {
+  const emptyData = {
+    countries: [] as HomeCountryData[],
+    latestBlogs: [] as HomeBlogCardData[],
+    featuredColleges: [] as HomeFeaturedCollegeData[],
+    featuredExams: [] as HomeFeaturedExamData[],
+    mbbsColleges: [] as HomeMbbsCollegeData[],
+  }
+
+  try {
+    await connectDB()
+
+    const [countries, latestBlogsRaw, featuredColleges, featuredExams, mbbsColleges] =
+      await Promise.all([
+        Country.find({ is_active: true })
+          .select("name slug flag description is_active")
+          .sort({ name: 1 })
+          .lean(),
+        Blog.find({ is_active: true })
+          .select("title slug category tags createdAt image content")
+          .sort({ createdAt: -1 })
+          .limit(12)
+          .lean(),
+        College.find({ is_active: true })
+          .select(
+            "name slug country_ref fees duration establishment_year ranking banner_url college_type about_content fees_structure"
+          )
+          .populate("country_ref", "name slug flag")
+          .sort({ ranking: 1, name: 1 })
+          .limit(9)
+          .lean(),
+        Exam.find({ is_active: true })
+          .select("name slug short_name exam_type conducting_body exam_mode frequency description")
+          .sort({ display_order: 1, createdAt: -1 })
+          .limit(8)
+          .lean(),
+        College.find({ is_active: true, college_type: "mbbs_abroad" })
+          .select(
+            "name slug college_type country_ref establishment_year banner_url overview key_highlights ranking fees_structure fees duration legacy_ranking"
+          )
+          .populate("country_ref", "name slug flag")
+          .sort({ ranking: 1, name: 1 })
+          .limit(24)
+          .lean(),
+      ])
+
+    const latestBlogs: HomeBlogCardData[] = latestBlogsRaw.map((blog) => ({
+      title: blog.title,
+      slug: blog.slug,
+      category: blog.category || "Blog",
+      content: blog.content || "Read more about this blog post",
+      tags: blog.tags || [],
+      createdAt: blog.createdAt,
+      image: blog.image,
+    }))
+
+    return toPlainData({
+      countries: countries as HomeCountryData[],
+      latestBlogs,
+      featuredColleges: featuredColleges as HomeFeaturedCollegeData[],
+      featuredExams: featuredExams as HomeFeaturedExamData[],
+      mbbsColleges: mbbsColleges as HomeMbbsCollegeData[],
+    })
+  } catch (error) {
+    console.error("Failed to load homepage data:", error)
+    return emptyData
+  }
 }
 
 export async function getBlogBySlug(slug: string) {
-  await connectDB()
+  try {
+    await connectDB()
 
-  const blog = await Blog.findOne({ slug, is_active: true }).lean()
-  return toPlainData(blog)
+    const blog = await Blog.findOne({ slug, is_active: true }).lean()
+    return toPlainData(blog)
+  } catch (error) {
+    console.error("Failed to load blog:", error)
+    return null
+  }
 }
 
 export async function getCountryBySlug(slug: string) {
-  await connectDB()
+  try {
+    await connectDB()
 
-  const country = await Country.findOne({ slug, is_active: true }).lean()
-  return toPlainData(country)
+    const country = await Country.findOne({ slug, is_active: true }).lean()
+    return toPlainData(country)
+  } catch (error) {
+    console.error("Failed to load country:", error)
+    return null
+  }
 }
 
 export async function getExamBySlug(slug: string) {
-  await connectDB()
+  try {
+    await connectDB()
 
-  const exam = await Exam.findOne({ slug, is_active: true }).lean()
-  return toPlainData(exam)
+    const exam = await Exam.findOne({ slug, is_active: true }).lean()
+    return toPlainData(exam)
+  } catch (error) {
+    console.error("Failed to load exam:", error)
+    return null
+  }
 }
 
 export async function getCollegeBySlug(slug: string) {
-  await connectDB()
+  try {
+    await connectDB()
 
-  const college = await College.findOne({ slug, is_active: true })
-    .populate("country_ref", "name slug flag")
-    .lean()
+    const college = await College.findOne({ slug, is_active: true })
+      .populate("country_ref", "name slug flag")
+      .lean()
 
-  return toPlainData(college)
+    return toPlainData(college)
+  } catch (error) {
+    console.error("Failed to load college:", error)
+    return null
+  }
 }
 
 export async function getRelatedColleges(slug: string) {
-  await connectDB()
+  try {
+    await connectDB()
 
-  const currentCollege = await College.findOne({ slug, is_active: true })
-    .select("country_ref _id")
-    .populate("country_ref")
-    .lean()
+    const currentCollege = await College.findOne({ slug, is_active: true })
+      .select("country_ref _id")
+      .populate("country_ref")
+      .lean()
 
-  if (!currentCollege || !currentCollege.country_ref) {
-    return []
-  }
+    if (!currentCollege || !currentCollege.country_ref) {
+      return []
+    }
 
-  let relatedColleges = await College.find({
-    _id: { $ne: currentCollege._id },
-    country_ref: currentCollege.country_ref._id,
-    is_active: true,
-  })
-    .select("name slug country_ref banner_url overview fees duration ranking college_type fees_structure")
-    .populate("country_ref", "name slug flag")
-    .limit(6)
-    .sort({ createdAt: -1 })
-    .lean()
-
-  if (relatedColleges.length < 3) {
-    const additionalColleges = await College.find({
+    let relatedColleges = await College.find({
       _id: { $ne: currentCollege._id },
-      country_ref: { $ne: currentCollege.country_ref._id },
+      country_ref: currentCollege.country_ref._id,
       is_active: true,
     })
       .select("name slug country_ref banner_url overview fees duration ranking college_type fees_structure")
       .populate("country_ref", "name slug flag")
-      .limit(6 - relatedColleges.length)
+      .limit(6)
       .sort({ createdAt: -1 })
       .lean()
 
-    relatedColleges = [...relatedColleges, ...additionalColleges]
-  }
+    if (relatedColleges.length < 3) {
+      const additionalColleges = await College.find({
+        _id: { $ne: currentCollege._id },
+        country_ref: { $ne: currentCollege.country_ref._id },
+        is_active: true,
+      })
+        .select("name slug country_ref banner_url overview fees duration ranking college_type fees_structure")
+        .populate("country_ref", "name slug flag")
+        .limit(6 - relatedColleges.length)
+        .sort({ createdAt: -1 })
+        .lean()
 
-  return toPlainData(relatedColleges)
+      relatedColleges = [...relatedColleges, ...additionalColleges]
+    }
+
+    return toPlainData(relatedColleges)
+  } catch (error) {
+    console.error("Failed to load related colleges:", error)
+    return []
+  }
 }

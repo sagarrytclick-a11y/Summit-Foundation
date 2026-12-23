@@ -1,6 +1,16 @@
 import { Resend } from 'resend'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
+let resendClient: Resend | null = null
+
+function getResendClient() {
+  if (!process.env.RESEND_API_KEY) {
+    return null
+  }
+  if (!resendClient) {
+    resendClient = new Resend(process.env.RESEND_API_KEY)
+  }
+  return resendClient
+}
 
 interface EmailOptions {
   to: string | string[]
@@ -12,6 +22,12 @@ interface EmailOptions {
 
 export async function sendEmail(options: EmailOptions) {
   try {
+    const resend = getResendClient()
+    if (!resend) {
+      console.warn('Email send skipped: RESEND_API_KEY is not configured')
+      return { success: false, error: 'Email service is not configured' }
+    }
+
     const data = await resend.emails.send({
       from: options.from || 'onboarding@resend.dev',
       to: Array.isArray(options.to) ? options.to : [options.to],

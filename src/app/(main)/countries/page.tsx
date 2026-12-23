@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import CountriesPageClient from './CountriesPageClient'
 import { getInitialCountries } from '@/lib/server/public-data'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Study Destinations - MBBS & Study Abroad Countries',
   description: 'Explore top study destinations for MBBS abroad and study abroad programs. Compare countries for university admissions, living costs, and student life.',

@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import CountryPageClient from './CountryPageClient'
 import { getCountryBySlug } from '@/lib/server/public-data'
 
+export const dynamic = 'force-dynamic'
+
 interface CountryPageProps {
   params: Promise<{ slug: string }>
 }

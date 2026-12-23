@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import CollegesPageClient from './CollegesPageClient'
 import { getInitialColleges } from '@/lib/server/public-data'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Colleges - MBBS Abroad & Study Abroad Universities',
   description: 'Browse top colleges and universities for MBBS abroad and study abroad programs. Compare fees, rankings, locations, and admission requirements.',

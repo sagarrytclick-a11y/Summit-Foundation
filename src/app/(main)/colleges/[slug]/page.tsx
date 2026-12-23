@@ -2,6 +2,8 @@ import { Metadata } from 'next'
 import CollegeDetailRedesign from './CollegeDetailRedesign'
 import { getCollegeBySlug, getRelatedColleges } from '@/lib/server/public-data'
 
+export const dynamic = 'force-dynamic'
+
 interface CollegePageProps {
   params: Promise<{ slug: string }>
 }

@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import BlogDetailPageClient from './BlogDetailPageClient'
 import { getBlogBySlug } from '@/lib/server/public-data'
 
+export const dynamic = 'force-dynamic'
+
 interface BlogDetailPageProps {
   params: Promise<{ slug: string }>
 }
